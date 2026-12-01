@@ -1,0 +1,2720 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오비탈 콜드워-V0.1-MVP</title>
+  <style>
+    :root {
+      --bg-dark: #090d14;
+      --bg-panel: #101722;
+      --bg-card: #162030;
+      --bg-card-hover: #1d2b40;
+      --border: #26364d;
+      --text-main: #e2ecf8;
+      --text-dim: #889bb5;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --usa-color: #3b82f6;
+      --ussr-color: #ef4444;
+      --top-bar-h: 54px;
+      --tab-bar-h: 58px;
+      --right-panel-w: 370px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Faction Selection Overlay */
+    #faction-modal {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #111b2b 0%, #06090f 100%);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .modal-sub {
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+    }
+
+    .faction-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .faction-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .faction-card.usa:hover {
+      border-color: var(--usa-color);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .faction-card.ussr:hover {
+      border-color: var(--ussr-color);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .faction-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .faction-card p {
+      font-size: 0.83rem;
+      color: var(--text-dim);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .faction-stats {
+      font-size: 0.8rem;
+      color: var(--text-main);
+      background: rgba(0, 0, 0, 0.3);
+      padding: 8px 10px;
+      border-radius: 6px;
+      line-height: 1.5;
+    }
+
+    /* Top Resource & Time Bar */
+    #top-bar {
+      height: var(--top-bar-h);
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .faction-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .badge-usa {
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid var(--usa-color);
+      color: #93c5fd;
+    }
+
+    .badge-ussr {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid var(--ussr-color);
+      color: #fca5a5;
+    }
+
+    .stat-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .stat-label {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+    }
+
+    .stat-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .defcon-4 { color: #34d399; }
+    .defcon-3 { color: #fbbf24; }
+    .defcon-2 { color: #f97316; }
+    .defcon-1 { color: #ef4444; }
+
+    .time-controls {
+      display: flex;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .date-display {
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      border-right: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .speed-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .speed-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    .speed-btn.active {
+      background: var(--accent);
+      color: #04101c;
+    }
+
+    /* Navigation Tabs */
+    #nav-bar {
+      background: #0c121c;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 4px;
+      height: 40px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-dim);
+      padding: 0 12px;
+      height: 100%;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-main);
+    }
+
+    .nav-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56, 189, 248, 0.07);
+    }
+
+    .stage-tag {
+      font-size: 0.64rem;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+    }
+
+    /* Main Workspace Layout */
+    #workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #main-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #060911;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Right Inspector / Command Panel (PC) */
+    #side-panel {
+      width: var(--right-panel-w);
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .sheet-handle-bar {
+      display: none;
+    }
+
+    /* View Containers */
+    .view-screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .view-screen.active {
+      display: flex;
+    }
+
+    /* 2D Solar System Canvas Screen */
+    #view-map {
+      position: relative;
+    }
+
+    #solar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #solar-canvas:active {
+      cursor: grabbing;
+    }
+
+    .map-hud-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .map-chip {
+      background: rgba(16, 23, 34, 0.85);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(4px);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      pointer-events: auto;
+    }
+
+    .map-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .map-btn {
+      background: rgba(16, 23, 34, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .map-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .event-ticker {
+      position: absolute;
+      bottom: 14px;
+      right: 12px;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: none;
+    }
+
+    .log-toast {
+      background: rgba(16, 23, 34, 0.92);
+      border-left: 3px solid var(--accent);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      line-height: 1.35;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .log-toast.danger { border-left-color: var(--danger); }
+    .log-toast.success { border-left-color: var(--success); }
+
+    /* Spacecraft Designer Screen */
+    #view-vab {
+      flex-direction: row;
+      background: radial-gradient(circle at 60% 45%, #111b2c 0%, #070b12 100%);
+    }
+
+    .parts-palette {
+      width: 270px;
+      background: rgba(16, 23, 34, 0.95);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .palette-category {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .part-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      cursor: grab;
+      transition: all 0.15s;
+      touch-action: none;
+    }
+
+    .part-item:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+    }
+
+    .part-item.selected-part {
+      border-color: var(--warning);
+      box-shadow: 0 0 0 1px var(--warning);
+    }
+
+    .part-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .part-type-tag {
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+
+    .part-specs {
+      font-size: 0.73rem;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+
+    .assembly-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 14px;
+      overflow-y: auto;
+      position: relative;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .vab-toolbar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: rgba(16, 23, 34, 0.85);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .preset-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-sm:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .rocket-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0 30px;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .rocket-row {
+      display: grid;
+      grid-template-columns: 145px 195px 145px;
+      gap: 10px;
+      align-items: center;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .slot-box {
+      min-height: 76px;
+      border: 1.5px dashed #364c6b;
+      border-radius: 8px;
+      background: rgba(16, 23, 34, 0.75);
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+
+    .slot-box.locked {
+      opacity: 0.32;
+      border-style: dotted;
+      cursor: not-allowed;
+      background: rgba(9, 13, 20, 0.5);
+    }
+
+    .slot-box.drag-over {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+      transform: scale(1.02);
+    }
+
+    .slot-box.filled {
+      border-style: solid;
+      border-color: #48658c;
+      background: #172336;
+      align-items: stretch;
+      text-align: left;
+    }
+
+    .slot-label {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .slot-sub {
+      font-size: 0.65rem;
+      color: #5d7391;
+      margin-top: 2px;
+    }
+
+    .mounted-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fff;
+      padding-right: 18px;
+      line-height: 1.25;
+    }
+
+    .mounted-meta {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+
+    .remove-part-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: none;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .remove-part-btn:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .surface-slot {
+      margin-top: 6px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      border: 1px dashed #4a6385;
+      background: rgba(9, 13, 20, 0.55);
+      font-size: 0.68rem;
+      color: #9bb0cc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .surface-slot.filled {
+      border-style: solid;
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+    }
+
+    /* Placeholder Screens for Stage 2 & 3 */
+    .placeholder-view {
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .placeholder-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      max-width: 460px;
+    }
+
+    .placeholder-card h2 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    .placeholder-card p {
+      font-size: 0.86rem;
+      color: var(--text-dim);
+      line-height: 1.5;
+    }
+
+    /* Right Side Panel Cards */
+    .panel-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .spec-box {
+      background: rgba(9, 13, 20, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .spec-box .k {
+      font-size: 0.69rem;
+      color: var(--text-dim);
+    }
+
+    .spec-box .v {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .v.ok { color: var(--success); }
+    .v.warn { color: var(--warning); }
+    .v.bad { color: var(--danger); }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: #0c121c;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border: none;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn-primary:disabled {
+      background: #243247;
+      color: #657996;
+      cursor: not-allowed;
+    }
+
+    .vessel-list-item {
+      background: rgba(9, 13, 20, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+
+    .vessel-list-item:hover, .vessel-list-item.active {
+      border-color: var(--accent);
+    }
+
+    .vessel-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .vessel-row-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Drag Ghost for Touch / Mouse */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 2000;
+      background: rgba(14, 116, 144, 0.92);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: none;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Mobile Portrait Responsive Layout */
+    @media (max-width: 899px) {
+      .faction-grid {
+        grid-template-columns: 1fr;
+      }
+
+      #top-bar {
+        padding: 0 8px;
+        gap: 4px;
+      }
+
+      .stat-pill {
+        padding: 3px 6px;
+        font-size: 0.73rem;
+      }
+
+      .stat-label {
+        display: none;
+      }
+
+      .date-display {
+        padding: 3px 6px;
+        font-size: 0.72rem;
+      }
+
+      .speed-btn {
+        padding: 4px 6px;
+        font-size: 0.72rem;
+      }
+
+      /* Bottom Tab Navigation on Mobile */
+      #nav-bar {
+        order: 3;
+        height: var(--tab-bar-h);
+        border-bottom: none;
+        border-top: 1px solid var(--border);
+        justify-content: space-around;
+        padding: 0 4px;
+      }
+
+      .nav-tab {
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 4px 6px;
+        font-size: 0.7rem;
+        border-bottom: none;
+        border-top: 2px solid transparent;
+      }
+
+      .nav-tab.active {
+        border-bottom: none;
+        border-top-color: var(--accent);
+      }
+
+      #workspace {
+        order: 2;
+        flex-direction: column;
+      }
+
+      /* Mobile VAB Layout */
+      #view-vab {
+        flex-direction: column-reverse;
+      }
+
+      .parts-palette {
+        width: 100%;
+        height: 165px;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        flex-direction: row;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px;
+      }
+
+      .palette-category {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+        padding: 4px;
+        margin: 0;
+      }
+
+      .part-item {
+        min-width: 155px;
+        flex-shrink: 0;
+      }
+
+      .rocket-row {
+        grid-template-columns: 1fr 1.25fr 1fr;
+        gap: 6px;
+      }
+
+      /* Slide-Up Bottom Sheet for Details & Actions */
+      #side-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: var(--tab-bar-h);
+        width: 100%;
+        max-height: 68dvh;
+        border-left: none;
+        border-top: 1px solid var(--accent);
+        border-radius: 14px 14px 0 0;
+        z-index: 30;
+        transform: translateY(calc(100% - 38px));
+        transition: transform 0.25s ease;
+        padding-top: 0;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.65);
+      }
+
+      #side-panel.sheet-open {
+        transform: translateY(0);
+      }
+
+      .sheet-handle-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 4px;
+        cursor: pointer;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 10px;
+        position: sticky;
+        top: 0;
+        background: var(--bg-panel);
+        z-index: 2;
+      }
+
+      .sheet-pill {
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: #4d6485;
+        margin: 0 auto;
+      }
+
+      .map-controls {
+        bottom: 48px;
+      }
+
+      .event-ticker {
+        bottom: 48px;
+        max-width: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Faction Selection Modal -->
+  <div id="faction-modal">
+    <div class="modal-box">
+      <div class="modal-title">ORBITAL COLD WAR</div>
+      <div class="modal-sub">1957년 냉전 우주 경쟁 개막 — 지휘할 초강대국을 선택하십시오</div>
+      <div class="faction-grid">
+        <div class="faction-card usa" onclick="startGame('USA')">
+          <h3><span>🇺🇸 미합중국 (USA)</span><span style="color:#60a5fa;font-size:0.8rem;">NASA / USAF</span></h3>
+          <p>막강한 경제력과 정밀 전자·추적 기술을 바탕으로 체계적인 궤도 우위를 구축합니다.</p>
+          <div class="faction-stats">
+            • 초기 예산: <strong>$1,200M</strong> (월 수입 +$180M)<br>
+            • 초기 지지율: <strong>68%</strong> | DEFCON: <strong>4</strong><br>
+            • 시설 한계: 조립동 35.0t / 발사대 650kN
+          </div>
+        </div>
+        <div class="faction-card ussr" onclick="startGame('USSR')">
+          <h3><span>☭ 소비에트 연방 (USSR)</span><span style="color:#f87171;font-size:0.8rem;">OKB-1 / VKS</span></h3>
+          <p>강력한 로켓 추진력과 과감한 선제 발사로 인류 최초의 우주 이정표를 선점합니다.</p>
+          <div class="faction-stats">
+            • 초기 예산: <strong>$1,000M</strong> (월 수입 +$160M)<br>
+            • 초기 지지율: <strong>72%</strong> | DEFCON: <strong>4</strong><br>
+            • 시설 한계: 조립동 38.0t / 발사대 720kN
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Resource & Time Control Bar -->
+  <header id="top-bar">
+    <div class="top-left">
+      <div id="ui-faction" class="faction-badge badge-usa">🇺🇸 USA</div>
+      <div class="stat-pill" title="보유 예산">
+        <span class="stat-label">예산</span>
+        <span id="ui-budget" class="stat-val" style="color:#38bdf8;">$1,200M</span>
+      </div>
+      <div class="stat-pill" title="국민 지지율">
+        <span class="stat-label">지지율</span>
+        <span id="ui-approval" class="stat-val" style="color:#34d399;">68%</span>
+      </div>
+      <div class="stat-pill" title="핵 경보 태세">
+        <span class="stat-label">DEFCON</span>
+        <span id="ui-defcon" class="stat-val defcon-4">4</span>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="time-controls">
+        <div id="ui-date" class="date-display">1957.10.01</div>
+        <button class="speed-btn" data-speed="0" onclick="setSpeed(0)" title="일시정지 (Space)">⏸</button>
+        <button class="speed-btn active" data-speed="1" onclick="setSpeed(1)" title="1배속 (1)">1x</button>
+        <button class="speed-btn" data-speed="2" onclick="setSpeed(2)" title="2배속 (2)">2x</button>
+        <button class="speed-btn" data-speed="5" onclick="setSpeed(5)" title="5배속 (3)">5x</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav id="nav-bar">
+    <button class="nav-tab active" data-tab="map" onclick="switchTab('map')">🛰️ 2D 태양계 지도</button>
+    <button class="nav-tab" data-tab="vab" onclick="switchTab('vab')">🚀 우주선 설계</button>
+    <button class="nav-tab" data-tab="politics" onclick="switchTab('politics')">🏛️ 내정/중점 <span class="stage-tag">2단계</span></button>
+    <button class="nav-tab" data-tab="facilities" onclick="switchTab('facilities')">🏭 기관/시설 <span class="stage-tag">2단계</span></button>
+    <button class="nav-tab" data-tab="tech" onclick="switchTab('tech')">🔬 기술연구 <span class="stage-tag">2단계</span></button>
+    <button class="nav-tab" data-tab="diplomacy" onclick="switchTab('diplomacy')">🌍 외교/지상전 <span class="stage-tag">3단계</span></button>
+  </nav>
+
+  <!-- Main Workspace -->
+  <div id="workspace">
+    <main id="main-viewport">
+      <!-- TAB 1: 2D Solar System & Orbital Map -->
+      <section id="view-map" class="view-screen active">
+        <canvas id="solar-canvas"></canvas>
+        <div class="map-hud-overlay">
+          <div class="map-chip">
+            <strong>2D 케플러 궤도 관제망</strong> · 추적 반경: <span id="ui-radar-range">600,000 km</span>
+          </div>
+          <div class="map-chip" style="font-size:0.73rem;color:var(--text-dim);">
+            휠/핀치: 확대·축소 | 드래그: 지도 이동 | 궤도 물체 클릭: 작전 메뉴
+          </div>
+        </div>
+        <div class="map-controls">
+          <button class="map-btn" onclick="resetCamera()">🎯 지구 중심</button>
+          <button class="map-btn" onclick="zoomCamera(1.25)">➕ 확대</button>
+          <button class="map-btn" onclick="zoomCamera(0.8)">➖ 축소</button>
+        </div>
+        <div id="event-ticker" class="event-ticker"></div>
+      </section>
+
+      <!-- TAB 2: Modular Spacecraft Designer (VAB) -->
+      <section id="view-vab" class="view-screen">
+        <aside id="parts-palette" class="parts-palette"></aside>
+        <div class="assembly-stage">
+          <div class="vab-toolbar">
+            <div style="font-size:0.8rem;color:var(--text-dim);">
+              부품을 슬롯으로 <strong>드래그 앤 드롭</strong>하거나, 부품 선택 후 슬롯을 클릭하세요.
+            </div>
+            <div class="preset-group">
+              <button class="btn-sm" onclick="loadPreset('sputnik')">📋 초기 위성 프리셋</button>
+              <button class="btn-sm" onclick="loadPreset('lunar')">📋 달 탐사선 프리셋</button>
+              <button class="btn-sm" onclick="clearAssembly()">🗑️ 초기화</button>
+            </div>
+          </div>
+          <div id="rocket-grid" class="rocket-grid"></div>
+        </div>
+      </section>
+
+      <!-- Placeholder Tabs for Stage 2 & 3 -->
+      <section id="view-politics" class="view-screen placeholder-view">
+        <div class="placeholder-card">
+          <h2>🏛️ 내정 및 비대칭 국가중점 (2단계 예정)</h2>
+          <p>미국/소련 고유 국가중점 테크트리(스푸트니크 쇼크, 아폴로 계획, 소유즈 계획 등)와 돌발 위기 이벤트 엔진이 다음 단계에서 이곳에 구현됩니다.</p>
+        </div>
+      </section>
+
+      <section id="view-facilities" class="view-screen placeholder-view">
+        <div class="placeholder-card">
+          <h2>🏭 기관 창설 및 시설 관리 (2단계 예정)</h2>
+          <p>현재 기본 시설 한계(조립동 질량 한계, 발사대 추력 한계, 레이더 추적 반경)가 우주선 설계 및 궤도 지도에 실시간 반영되고 있습니다. 2단계에서 시설 증축 및 항공우주국/첩보기관 자율 운영이 추가됩니다.</p>
+        </div>
+      </section>
+
+      <section id="view-tech" class="view-screen placeholder-view">
+        <div class="placeholder-card">
+          <h2>🔬 분야별 기술 연구 (2단계 예정)</h2>
+          <p>추진공학, 유도제어, 소형화, 첩보 위성 기술 연구 트리가 2단계에서 연동됩니다.</p>
+        </div>
+      </section>
+
+      <section id="view-diplomacy" class="view-screen placeholder-view">
+        <div class="placeholder-card">
+          <h2>🌍 외교 조약 및 지상전 (3단계 예정)</h2>
+          <p>우주 비무장 조약, 세계 구역별 지상전 및 DEFCON 연계 시스템이 3단계에서 구현됩니다.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Inspector & Command Panel (Slide-up Bottom Sheet on Mobile) -->
+    <aside id="side-panel">
+      <div class="sheet-handle-bar" onclick="toggleMobileSheet()">
+        <span style="font-size:0.76rem;font-weight:700;color:var(--accent);">📡 작전 및 제원 패널</span>
+        <div class="sheet-pill"></div>
+        <span id="sheet-toggle-text" style="font-size:0.74rem;color:var(--text-dim);">열기 ▲</span>
+      </div>
+
+      <!-- VAB Inspector (Visible when in VAB tab) -->
+      <div id="panel-vab-controls" style="display:none;flex-direction:column;gap:12px;">
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>📐 실시간 기체 제원 연산</span>
+            <span id="vab-status-badge" style="font-size:0.72rem;color:var(--success);">발사 가능</span>
+          </div>
+          <div class="form-group">
+            <label>기체 식별명</label>
+            <input id="vessel-name-input" class="form-control" type="text" value="익스플로러 1호" maxlength="24" />
+          </div>
+          <div class="spec-grid">
+            <div class="spec-box">
+              <div class="k">총 질량 / 한계</div>
+              <div id="spec-mass" class="v">0.0 / 35.0 t</div>
+            </div>
+            <div class="spec-box">
+              <div class="k">총 추력 / 한계</div>
+              <div id="spec-thrust" class="v">0 / 650 kN</div>
+            </div>
+            <div class="spec-box">
+              <div class="k">추력대중량비 (TWR)</div>
+              <div id="spec-twr" class="v">0.00</div>
+            </div>
+            <div class="spec-box">
+              <div class="k">델타-V (Δv)</div>
+              <div id="spec-dv" class="v">0 m/s</div>
+            </div>
+            <div class="spec-box">
+              <div class="k">기동성 / 탐지·스텔스</div>
+              <div id="spec-maneuver" class="v">0 / 0·0</div>
+            </div>
+            <div class="spec-box">
+              <div class="k">평균 신뢰도 (사고율)</div>
+              <div id="spec-reliability" class="v">0%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-title">🚀 자동 발사 및 목표 궤도</div>
+          <div class="form-group">
+            <label>목표 투입 궤도 (필요 Δv)</label>
+            <select id="launch-target-select" class="form-control" onchange="updateVABStats()">
+              <option value="LEO">지구 저궤도 LEO - 400 km (필요 Δv: 3,800 m/s)</option>
+              <option value="MEO">지구 중궤도 MEO - 12,000 km (필요 Δv: 4,600 m/s)</option>
+              <option value="GEO">지구 정지궤도 GEO - 35,786 km (필요 Δv: 5,400 m/s)</option>
+              <option value="MOON">달 전이 및 궤도 진입 - 384,400 km (필요 Δv: 6,200 m/s)</option>
+              <option value="MARS">화성 전이 및 궤도 진입 (필요 Δv: 7,400 m/s)</option>
+            </select>
+          </div>
+          <div id="launch-validation-msg" style="font-size:0.76rem;color:var(--warning);margin-bottom:8px;line-height:1.4;"></div>
+          <button id="btn-launch" class="btn-primary" onclick="launchSpacecraft()">🚀 발사 승인 ($0M)</button>
+        </div>
+      </div>
+
+      <!-- Map Inspector (Visible when in Map tab or general overview) -->
+      <div id="panel-map-controls" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="panel-section">
+          <div class="panel-title">🛰️ 선택된 궤도 물체 상세</div>
+          <div id="selected-vessel-box" style="font-size:0.8rem;color:var(--text-dim);line-height:1.5;">
+            2D 태양계 지도에서 위성이나 우주선을 클릭하여 궤도 정보 및 기동 명령을 확인하세요.
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <div class="panel-title">
+            <span>📡 추적 중인 궤도 자산</span>
+            <span id="ui-vessel-count" style="font-size:0.75rem;color:var(--text-dim);">0기</span>
+          </div>
+          <div id="vessel-list"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="drag-ghost"></div>
+
+  <script>
+    // =========================================================
+    // 1. GAME DATA & PARTS CATALOG
+    // =========================================================
+    const PARTS_CATALOG = [
+      // Cores (Slot V0)
+      {
+        id: 'core_sputnik',
+        name: '초기형 비퍼 위성 코어',
+        category: '코어 (상단)',
+        slotType: 'core',
+        dryMass: 0.4,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 40,
+        reliability: 92,
+        maneuver: 5,
+        detection: 12,
+        stealth: 15
+      },
+      {
+        id: 'core_recon',
+        name: '개량형 정찰/과학 위성 버스',
+        category: '코어 (상단)',
+        slotType: 'core',
+        dryMass: 1.1,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 95,
+        reliability: 89,
+        maneuver: 10,
+        detection: 40,
+        stealth: 10
+      },
+      {
+        id: 'core_capsule',
+        name: '유인 우주 캡슐 모듈',
+        category: '코어 (상단)',
+        slotType: 'core',
+        dryMass: 3.2,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 210,
+        reliability: 86,
+        maneuver: 15,
+        detection: 25,
+        stealth: 5
+      },
+
+      // Fuel Tanks (Slot V1, V2)
+      {
+        id: 'tank_small',
+        name: '소형 액체연료 탱크',
+        category: '연료통 (중앙)',
+        slotType: 'body',
+        dryMass: 0.6,
+        fuelMass: 5.4,
+        thrust: 0,
+        isp: 0,
+        cost: 35,
+        reliability: 95,
+        maneuver: 0,
+        detection: 0,
+        stealth: 0
+      },
+      {
+        id: 'tank_medium',
+        name: '중형 부스터 연료 탱크',
+        category: '연료통 (중앙)',
+        slotType: 'body',
+        dryMass: 1.4,
+        fuelMass: 12.6,
+        thrust: 0,
+        isp: 0,
+        cost: 75,
+        reliability: 93,
+        maneuver: 0,
+        detection: 0,
+        stealth: 0
+      },
+      {
+        id: 'tank_cryo',
+        name: '고효율 상단 연료 탱크',
+        category: '연료통 (중앙)',
+        slotType: 'body',
+        dryMass: 0.9,
+        fuelMass: 9.1,
+        thrust: 0,
+        isp: 0,
+        cost: 105,
+        reliability: 91,
+        maneuver: 0,
+        detection: 0,
+        stealth: 5
+      },
+
+      // 4-Way Coupler (Slot V1, V2 -> unlocks Left/Right Radial slots)
+      {
+        id: 'coupler_4way',
+        name: '4방향 트러스 연결장치',
+        category: '연결장치 (확장)',
+        slotType: 'body',
+        isCoupler: true,
+        dryMass: 0.25,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 25,
+        reliability: 97,
+        maneuver: 0,
+        detection: 0,
+        stealth: 0
+      },
+
+      // Engines (Slot V3)
+      {
+        id: 'eng_early',
+        name: '초기형 케로신 엔진',
+        category: '엔진 (하단)',
+        slotType: 'engine',
+        dryMass: 0.8,
+        fuelMass: 0,
+        thrust: 145,
+        isp: 305,
+        cost: 50,
+        reliability: 86,
+        maneuver: 0,
+        detection: 0,
+        stealth: 0
+      },
+      {
+        id: 'eng_heavy',
+        name: '다연장 주력 부스터 엔진',
+        category: '엔진 (하단)',
+        slotType: 'engine',
+        dryMass: 2.1,
+        fuelMass: 0,
+        thrust: 430,
+        isp: 315,
+        cost: 125,
+        reliability: 88,
+        maneuver: 0,
+        detection: 0,
+        stealth: 0
+      },
+      {
+        id: 'eng_vacuum',
+        name: '진공 고비추력 궤도 엔진',
+        category: '엔진 (하단)',
+        slotType: 'engine',
+        dryMass: 0.65,
+        fuelMass: 0,
+        thrust: 85,
+        isp: 365,
+        cost: 95,
+        reliability: 91,
+        maneuver: 0,
+        detection: 0,
+        stealth: 5
+      },
+
+      // Radial Side Parts (Requires 4-way coupler)
+      {
+        id: 'rad_booster',
+        name: '보조 고체 로켓 부스터',
+        category: '측면 확장 (연결장치)',
+        slotType: 'radial',
+        dryMass: 0.5,
+        fuelMass: 4.5,
+        thrust: 140,
+        isp: 280,
+        cost: 45,
+        reliability: 88,
+        maneuver: 0,
+        detection: 0,
+        stealth: 0
+      },
+      {
+        id: 'rad_solar',
+        name: '전개식 태양광 패널',
+        category: '측면 확장 (연결장치)',
+        slotType: 'radial',
+        dryMass: 0.2,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 40,
+        reliability: 95,
+        maneuver: 0,
+        detection: 10,
+        stealth: 0
+      },
+      {
+        id: 'rad_radar',
+        name: '궤도 정밀 레이더 포드',
+        category: '측면 확장 (연결장치)',
+        slotType: 'radial',
+        dryMass: 0.4,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 75,
+        reliability: 90,
+        maneuver: 0,
+        detection: 45,
+        stealth: 0
+      },
+
+      // Surface Parts (Attaches directly onto V0, V1, V2 parts)
+      {
+        id: 'surf_rcs',
+        name: 'RCS 자세제어 노즐 팩',
+        category: '표면 장착 (부품 위)',
+        slotType: 'surface',
+        dryMass: 0.12,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 30,
+        reliability: 95,
+        maneuver: 28,
+        detection: 0,
+        stealth: 0
+      },
+      {
+        id: 'surf_rwheel',
+        name: '정밀 리액션 휠',
+        category: '표면 장착 (부품 위)',
+        slotType: 'surface',
+        dryMass: 0.18,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 45,
+        reliability: 93,
+        maneuver: 38,
+        detection: 0,
+        stealth: 5
+      },
+      {
+        id: 'surf_stealth',
+        name: '전파 흡수 코팅 패널',
+        category: '표면 장착 (부품 위)',
+        slotType: 'surface',
+        dryMass: 0.15,
+        fuelMass: 0,
+        thrust: 0,
+        isp: 0,
+        cost: 60,
+        reliability: 92,
+        maneuver: 0,
+        detection: 0,
+        stealth: 32
+      }
+    ];
+
+    const ORBIT_TARGETS = {
+      LEO:  { id: 'LEO',  name: '지구 저궤도 (LEO)',    parent: 'EARTH', semiMajor: 68,  ecc: 0.03, reqDv: 3800, periodDays: 1.5 },
+      MEO:  { id: 'MEO',  name: '지구 중궤도 (MEO)',    parent: 'EARTH', semiMajor: 115, ecc: 0.08, reqDv: 4600, periodDays: 4.5 },
+      GEO:  { id: 'GEO',  name: '지구 정지궤도 (GEO)',  parent: 'EARTH', semiMajor: 165, ecc: 0.01, reqDv: 5400, periodDays: 10.0 },
+      MOON: { id: 'MOON', name: '달 주회 궤도 (Lunar)', parent: 'MOON',  semiMajor: 26,  ecc: 0.05, reqDv: 6200, periodDays: 2.5 },
+      MARS: { id: 'MARS', name: '화성 주회 궤도 (Mars)', parent: 'MARS',  semiMajor: 32,  ecc: 0.07, reqDv: 7400, periodDays: 3.5 }
+    };
+
+    // =========================================================
+    // 2. CENTRAL GAME STATE
+    // =========================================================
+    const state = {
+      started: false,
+      faction: 'USA',
+      rival: 'USSR',
+      budget: 1200,
+      monthlyIncome: 180,
+      approval: 68,
+      defcon: 4,
+      speed: 1,
+      prevSpeed: 1,
+      simDays: 0,
+      activeTab: 'map',
+
+      // Facility Hard Caps (Stage 1 baseline)
+      facilities: {
+        vabMaxMass: 35.0,
+        padMaxThrust: 650,
+        radarRangeKm: 600000
+      },
+
+      // Spacecraft Assembly Slots
+      assembly: {
+        V0: 'core_sputnik',
+        V1: 'tank_small',
+        V2: 'tank_small',
+        V3: 'eng_early',
+        V1_L: null,
+        V1_R: null,
+        V2_L: null,
+        V2_R: null,
+        S0: 'surf_rcs',
+        S1: null,
+        S2: null
+      },
+      selectedCatalogPartId: null,
+
+      // Celestial Bodies (2D Scaled Coordinates around Earth at 0,0)
+      bodies: {
+        EARTH: { id: 'EARTH', name: '지구 (Earth)', radius: 22, color: '#2563eb', glow: '#60a5fa', a: 0, e: 0, omega: 0, period: 1, meanAnomaly: 0, x: 0, y: 0 },
+        MOON:  { id: 'MOON',  name: '달 (Moon)',    radius: 8,  color: '#94a3b8', glow: '#cbd5e1', a: 265, e: 0.055, omega: 0.4, period: 27.3, meanAnomaly: 0.8, x: 265, y: 0 },
+        MARS:  { id: 'MARS',  name: '화성 (Mars)',  radius: 13, color: '#dc2626', glow: '#f87171', a: 520, e: 0.093, omega: 1.9, period: 140.0, meanAnomaly: 2.3, x: -350, y: 380 }
+      },
+
+      // Active Orbiting & Transferring Vessels
+      vessels: [],
+      selectedVesselId: null,
+      explosions: [],
+
+      // 2D Map Camera
+      camera: {
+        x: 0,
+        y: 0,
+        zoom: 1.0,
+        followVesselId: null
+      }
+    };
+
+    // =========================================================
+    // 3. INITIALIZATION & FACTION SETUP
+    // =========================================================
+    function startGame(faction) {
+      state.faction = faction;
+      state.rival = faction === 'USA' ? 'USSR' : 'USA';
+      state.started = true;
+
+      if (faction === 'USA') {
+        state.budget = 1200;
+        state.monthlyIncome = 180;
+        state.approval = 68;
+        state.facilities = { vabMaxMass: 35.0, padMaxThrust: 650, radarRangeKm: 600000 };
+        document.getElementById('vessel-name-input').value = '익스플로러 1호';
+      } else {
+        state.budget = 1000;
+        state.monthlyIncome = 160;
+        state.approval = 72;
+        state.facilities = { vabMaxMass: 38.0, padMaxThrust: 720, radarRangeKm: 550000 };
+        document.getElementById('vessel-name-input').value = '스푸트니크 1호';
+      }
+
+      // Seed initial rival prototype satellite in LEO
+      state.vessels = [
+        {
+          id: 'rival-init-1',
+          name: state.rival === 'USSR' ? '코스모스 시험기' : '뱅가드 시험기',
+          owner: state.rival,
+          status: 'ORBIT',
+          parentBody: 'EARTH',
+          a: 62,
+          e: 0.04,
+          omega: 0.6,
+          period: 1.4,
+          meanAnomaly: 1.2,
+          remainingDv: 450,
+          maneuver: 15,
+          detection: 12,
+          stealth: 10,
+          x: 62,
+          y: 0
+        }
+      ];
+
+      document.getElementById('faction-modal').style.display = 'none';
+      updateTopBar();
+      renderPartsPalette();
+      renderAssemblyGrid();
+      renderVesselList();
+      pushLog(`냉전 우주 경쟁이 시작되었습니다. [${faction}] 사령부 가동.`, 'success');
+    }
+
+    // =========================================================
+    // 4. TOP BAR, TABS & MOBILE BOTTOM SHEET
+    // =========================================================
+    function setSpeed(spd) {
+      if (spd > 0) state.prevSpeed = spd;
+      state.speed = spd;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.speed) === spd);
+      });
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.view-screen').forEach(sec => {
+        sec.classList.toggle('active', sec.id === `view-${tabId}`);
+      });
+
+      const vabPanel = document.getElementById('panel-vab-controls');
+      const mapPanel = document.getElementById('panel-map-controls');
+      if (tabId === 'vab') {
+        vabPanel.style.display = 'flex';
+        mapPanel.style.display = 'none';
+        updateVABStats();
+      } else {
+        vabPanel.style.display = 'none';
+        mapPanel.style.display = 'flex';
+        renderSelectedVesselPanel();
+      }
+
+      if (tabId === 'map') {
+        resizeCanvas();
+      }
+    }
+
+    function toggleMobileSheet(forceOpen) {
+      const panel = document.getElementById('side-panel');
+      const label = document.getElementById('sheet-toggle-text');
+      const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('sheet-open');
+      panel.classList.toggle('sheet-open', isOpen);
+      label.textContent = isOpen ? '닫기 ▼' : '열기 ▲';
+    }
+
+    function updateTopBar() {
+      const badge = document.getElementById('ui-faction');
+      if (state.faction === 'USA') {
+        badge.className = 'faction-badge badge-usa';
+        badge.textContent = '🇺🇸 USA';
+      } else {
+        badge.className = 'faction-badge badge-ussr';
+        badge.textContent = '☭ USSR';
+      }
+
+      document.getElementById('ui-budget').textContent = `$${Math.round(state.budget).toLocaleString()}M`;
+      document.getElementById('ui-approval').textContent = `${Math.round(state.approval)}%`;
+
+      const defEl = document.getElementById('ui-defcon');
+      defEl.textContent = state.defcon;
+      defEl.className = `stat-val defcon-${state.defcon}`;
+
+      const baseDate = new Date(Date.UTC(1957, 9, 1));
+      baseDate.setUTCDate(baseDate.getUTCDate() + Math.floor(state.simDays));
+      const y = baseDate.getUTCFullYear();
+      const m = String(baseDate.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(baseDate.getUTCDate()).padStart(2, '0');
+      document.getElementById('ui-date').textContent = `${y}.${m}.${d}`;
+      document.getElementById('ui-radar-range').textContent = `${state.facilities.radarRangeKm.toLocaleString()} km`;
+    }
+
+    function pushLog(msg, type = 'info') {
+      const ticker = document.getElementById('event-ticker');
+      const item = document.createElement('div');
+      item.className = `log-toast ${type === 'danger' ? 'danger' : type === 'success' ? 'success' : ''}`;
+      item.textContent = msg;
+      ticker.prepend(item);
+      while (ticker.children.length > 4) {
+        ticker.removeChild(ticker.lastChild);
+      }
+      setTimeout(() => {
+        if (item.parentNode) item.remove();
+      }, 9000);
+    }
+
+    // =========================================================
+    // 5. MODULAR SPACECRAFT DESIGNER (NODE SLOTS & STATS)
+    // =========================================================
+    function getPart(id) {
+      return PARTS_CATALOG.find(p => p.id === id) || null;
+    }
+
+    function renderPartsPalette() {
+      const container = document.getElementById('parts-palette');
+      container.innerHTML = '';
+
+      const categories = [...new Set(PARTS_CATALOG.map(p => p.category))];
+      categories.forEach(cat => {
+        const catEl = document.createElement('div');
+        catEl.className = 'palette-category';
+        catEl.textContent = cat;
+        container.appendChild(catEl);
+
+        PARTS_CATALOG.filter(p => p.category === cat).forEach(part => {
+          const card = document.createElement('div');
+          card.className = `part-item ${state.selectedCatalogPartId === part.id ? 'selected-part' : ''}`;
+          card.draggable = true;
+
+          let specLine = `질량: ${(part.dryMass + part.fuelMass).toFixed(2)}t | 비용: $${part.cost}M | 신뢰: ${part.reliability}%`;
+          if (part.thrust > 0) specLine += `<br>추력: ${part.thrust}kN | 비추력: ${part.isp}s`;
+          if (part.fuelMass > 0) specLine += `<br>연료량: ${part.fuelMass.toFixed(1)}t`;
+          if (part.maneuver > 0) specLine += ` | 기동 +${part.maneuver}`;
+          if (part.detection > 0) specLine += ` | 탐지 +${part.detection}`;
+          if (part.stealth > 0) specLine += ` | 스텔스 +${part.stealth}`;
+
+          card.innerHTML = `
+            <div class="part-header">
+              <span>${part.name}</span>
+              <span class="part-type-tag">$${part.cost}M</span>
+            </div>
+            <div class="part-specs">${specLine}</div>
+          `;
+
+          card.addEventListener('dragstart', e => {
+            e.dataTransfer.setData('text/plain', part.id);
+            state.selectedCatalogPartId = part.id;
+          });
+
+          card.addEventListener('click', () => {
+            state.selectedCatalogPartId = state.selectedCatalogPartId === part.id ? null : part.id;
+            renderPartsPalette();
+          });
+
+          setupTouchDrag(card, part);
+
+          container.appendChild(card);
+        });
+      });
+    }
+
+    let activeTouchPartId = null;
+    function setupTouchDrag(element, part) {
+      const ghost = document.getElementById('drag-ghost');
+      element.addEventListener('touchstart', e => {
+        activeTouchPartId = part.id;
+        state.selectedCatalogPartId = part.id;
+        const touch = e.touches[0];
+        ghost.textContent = part.name;
+        ghost.style.left = `${touch.clientX}px`;
+        ghost.style.top = `${touch.clientY - 24}px`;
+        ghost.style.display = 'block';
+      }, { passive: true });
+
+      element.addEventListener('touchmove', e => {
+        if (!activeTouchPartId) return;
+        const touch = e.touches[0];
+        ghost.style.left = `${touch.clientX}px`;
+        ghost.style.top = `${touch.clientY - 24}px`;
+      }, { passive: true });
+
+      element.addEventListener('touchend', e => {
+        if (!activeTouchPartId) return;
+        ghost.style.display = 'none';
+        const touch = e.changedTouches[0];
+        const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+        const slotEl = targetEl ? targetEl.closest('[data-slot-key]') : null;
+        if (slotEl) {
+          tryEquipPart(slotEl.dataset.slotKey, activeTouchPartId);
+        }
+        activeTouchPartId = null;
+      });
+    }
+
+    function isRadialUnlocked(rowKey) {
+      const bodyPart = getPart(state.assembly[rowKey]);
+      return Boolean(bodyPart && bodyPart.isCoupler);
+    }
+
+    function tryEquipPart(slotKey, partId) {
+      const part = getPart(partId);
+      if (!part) return;
+
+      if (slotKey === 'V0' && part.slotType !== 'core') {
+        pushLog('상단 코어 슬롯에는 코어 부품만 장착할 수 있습니다.', 'danger');
+        return;
+      }
+      if ((slotKey === 'V1' || slotKey === 'V2') && part.slotType !== 'body') {
+        pushLog('중앙 슬롯에는 연료통 또는 4방향 연결장치를 장착하세요.', 'danger');
+        return;
+      }
+      if (slotKey === 'V3' && part.slotType !== 'engine') {
+        pushLog('하단 추진 슬롯에는 엔진만 장착할 수 있습니다.', 'danger');
+        return;
+      }
+      if (slotKey.startsWith('V1_') || slotKey.startsWith('V2_')) {
+        const parentRow = slotKey.slice(0, 2);
+        if (!isRadialUnlocked(parentRow)) {
+          pushLog('먼저 중앙 슬롯에 [4방향 트러스 연결장치]를 장착해야 합니다.', 'danger');
+          return;
+        }
+        if (part.slotType !== 'radial') {
+          pushLog('측면 확장 슬롯에는 보조 부스터, 태양광 패널, 레이더 포드만 장착 가능합니다.', 'danger');
+          return;
+        }
+      }
+      if (slotKey.startsWith('S')) {
+        const hostKey = 'V' + slotKey.slice(1);
+        if (!state.assembly[hostKey]) {
+          pushLog('표면 장착 부품은 먼저 해당 위치의 기본 부품이 있어야 부착됩니다.', 'danger');
+          return;
+        }
+        if (part.slotType !== 'surface') {
+          pushLog('표면 슬롯에는 RCS, 리액션 휠, 스텔스 코팅만 장착할 수 있습니다.', 'danger');
+          return;
+        }
+      }
+
+      state.assembly[slotKey] = partId;
+
+      if (slotKey === 'V1' && !isRadialUnlocked('V1')) {
+        state.assembly.V1_L = null;
+        state.assembly.V1_R = null;
+      }
+      if (slotKey === 'V2' && !isRadialUnlocked('V2')) {
+        state.assembly.V2_L = null;
+        state.assembly.V2_R = null;
+      }
+
+      renderAssemblyGrid();
+      updateVABStats();
+    }
+
+    function removePart(slotKey, event) {
+      if (event) event.stopPropagation();
+      state.assembly[slotKey] = null;
+
+      if (slotKey === 'V0') state.assembly.S0 = null;
+      if (slotKey === 'V1') {
+        state.assembly.S1 = null;
+        state.assembly.V1_L = null;
+        state.assembly.V1_R = null;
+      }
+      if (slotKey === 'V2') {
+        state.assembly.S2 = null;
+        state.assembly.V2_L = null;
+        state.assembly.V2_R = null;
+      }
+
+      renderAssemblyGrid();
+      updateVABStats();
+    }
+
+    function renderAssemblyGrid() {
+      const grid = document.getElementById('rocket-grid');
+      grid.innerHTML = '';
+
+      const rows = [
+        { left: null, center: 'V0', surface: 'S0', right: null, centerLabel: '중앙 상단 (코어)' },
+        { left: 'V1_L', center: 'V1', surface: 'S1', right: 'V1_R', centerLabel: '중앙 1단 (탱크/연결)' },
+        { left: 'V2_L', center: 'V2', surface: 'S2', right: 'V2_R', centerLabel: '중앙 2단 (탱크/연결)' },
+        { left: null, center: 'V3', surface: null, right: null, centerLabel: '중앙 하단 (주 엔진)' }
+      ];
+
+      rows.forEach(row => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'rocket-row';
+
+        if (row.left) {
+          const unlocked = isRadialUnlocked(row.center);
+          rowEl.appendChild(createSlotElement(row.left, '좌측 확장 슬롯', unlocked ? '측면 부품 장착 가능' : '4방향 연결장치 필요', !unlocked));
+        } else {
+          rowEl.appendChild(document.createElement('div'));
+        }
+
+        const centerEl = createSlotElement(row.center, row.centerLabel, '부품 드롭 또는 클릭', false, row.surface);
+        rowEl.appendChild(centerEl);
+
+        if (row.right) {
+          const unlocked = isRadialUnlocked(row.center);
+          rowEl.appendChild(createSlotElement(row.right, '우측 확장 슬롯', unlocked ? '측면 부품 장착 가능' : '4방향 연결장치 필요', !unlocked));
+        } else {
+          rowEl.appendChild(document.createElement('div'));
+        }
+
+        grid.appendChild(rowEl);
+      });
+
+      updateVABStats();
+    }
+
+    function createSlotElement(slotKey, title, hint, locked, surfaceKey = null) {
+      const part = getPart(state.assembly[slotKey]);
+      const box = document.createElement('div');
+      box.className = `slot-box ${locked ? 'locked' : ''} ${part ? 'filled' : ''}`;
+      box.dataset.slotKey = slotKey;
+
+      if (!part) {
+        box.innerHTML = `
+          <div class="slot-label">${title}</div>
+          <div class="slot-sub">${hint}</div>
+        `;
+      } else {
+        const totalM = (part.dryMass + part.fuelMass).toFixed(2);
+        box.innerHTML = `
+          <button class="remove-part-btn" title="부품 제거" onclick="removePart('${slotKey}', event)">×</button>
+          <div class="mounted-title">${part.name}</div>
+          <div class="mounted-meta">${totalM}t · $${part.cost}M · 신뢰 ${part.reliability}%</div>
+        `;
+
+        if (surfaceKey) {
+          const surfPart = getPart(state.assembly[surfaceKey]);
+          const surfDiv = document.createElement('div');
+          surfDiv.className = `surface-slot ${surfPart ? 'filled' : ''}`;
+          surfDiv.dataset.slotKey = surfaceKey;
+
+          if (surfPart) {
+            surfDiv.innerHTML = `
+              <span>표면: ${surfPart.name}</span>
+              <span style="color:#fca5a5;font-weight:700;padding-left:6px;" onclick="removePart('${surfaceKey}', event)">×</span>
+            `;
+          } else {
+            surfDiv.innerHTML = `<span>+ 표면 장착 슬롯 (RCS/휠/스텔스)</span>`;
+          }
+
+          surfDiv.addEventListener('dragover', e => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          surfDiv.addEventListener('drop', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            const droppedId = e.dataTransfer.getData('text/plain') || state.selectedCatalogPartId;
+            if (droppedId) tryEquipPart(surfaceKey, droppedId);
+          });
+          surfDiv.addEventListener('click', e => {
+            e.stopPropagation();
+            if (state.selectedCatalogPartId) {
+              tryEquipPart(surfaceKey, state.selectedCatalogPartId);
+            }
+          });
+
+          box.appendChild(surfDiv);
+        }
+      }
+
+      if (!locked) {
+        box.addEventListener('dragover', e => {
+          e.preventDefault();
+          box.classList.add('drag-over');
+        });
+        box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+        box.addEventListener('drop', e => {
+          e.preventDefault();
+          box.classList.remove('drag-over');
+          const droppedId = e.dataTransfer.getData('text/plain') || state.selectedCatalogPartId;
+          if (droppedId) tryEquipPart(slotKey, droppedId);
+        });
+        box.addEventListener('click', () => {
+          if (state.selectedCatalogPartId) {
+            tryEquipPart(slotKey, state.selectedCatalogPartId);
+          }
+        });
+      }
+
+      return box;
+    }
+
+    function calculateSpacecraftStats() {
+      let dryMass = 0;
+      let fuelMass = 0;
+      let totalThrust = 0;
+      let weightedIspNumerator = 0;
+      let totalCost = 0;
+      let maneuverPoints = 0;
+      let detection = 0;
+      let stealth = 0;
+      let reliabilitySum = 0;
+      let partCount = 0;
+
+      Object.values(state.assembly).forEach(partId => {
+        const p = getPart(partId);
+        if (!p) return;
+        partCount++;
+        dryMass += p.dryMass;
+        fuelMass += p.fuelMass;
+        totalThrust += p.thrust;
+        if (p.thrust > 0 && p.isp > 0) {
+          weightedIspNumerator += p.thrust * p.isp;
+        }
+        totalCost += p.cost;
+        maneuverPoints += p.maneuver;
+        detection += p.detection;
+        stealth += p.stealth;
+        reliabilitySum += p.reliability;
+      });
+
+      const totalMass = dryMass + fuelMass;
+      const effIsp = totalThrust > 0 ? weightedIspNumerator / totalThrust : 0;
+      const g0 = 9.81;
+      const twr = totalMass > 0 ? totalThrust / (totalMass * g0) : 0;
+      const deltaV = (effIsp > 0 && dryMass > 0 && totalMass > dryMass)
+        ? effIsp * g0 * Math.log(totalMass / dryMass)
+        : 0;
+
+      const avgReliability = partCount > 0 ? reliabilitySum / partCount : 0;
+      const maneuverScore = totalMass > 0 ? Math.min(100, Math.round((maneuverPoints / Math.max(2, totalMass)) * 6)) : 0;
+
+      return {
+        hasCore: Boolean(state.assembly.V0),
+        hasEngine: totalThrust > 0,
+        partCount,
+        dryMass,
+        fuelMass,
+        totalMass,
+        totalThrust,
+        twr,
+        deltaV,
+        totalCost,
+        avgReliability,
+        maneuverScore,
+        detection,
+        stealth
+      };
+    }
+
+    function updateVABStats() {
+      const stats = calculateSpacecraftStats();
+      const targetKey = document.getElementById('launch-target-select').value;
+      const target = ORBIT_TARGETS[targetKey];
+
+      const massEl = document.getElementById('spec-mass');
+      massEl.textContent = `${stats.totalMass.toFixed(1)} / ${state.facilities.vabMaxMass.toFixed(1)} t`;
+      massEl.className = `v ${stats.totalMass > state.facilities.vabMaxMass ? 'bad' : 'ok'}`;
+
+      const thrustEl = document.getElementById('spec-thrust');
+      thrustEl.textContent = `${Math.round(stats.totalThrust)} / ${state.facilities.padMaxThrust} kN`;
+      thrustEl.className = `v ${stats.totalThrust > state.facilities.padMaxThrust ? 'bad' : 'ok'}`;
+
+      const twrEl = document.getElementById('spec-twr');
+      twrEl.textContent = stats.twr.toFixed(2);
+      twrEl.className = `v ${stats.twr >= 1.05 ? 'ok' : 'bad'}`;
+
+      const dvEl = document.getElementById('spec-dv');
+      dvEl.textContent = `${Math.round(stats.deltaV).toLocaleString()} m/s`;
+      dvEl.className = `v ${stats.deltaV >= target.reqDv ? 'ok' : 'warn'}`;
+
+      document.getElementById('spec-maneuver').textContent = `${stats.maneuverScore} / ${stats.detection}·${stats.stealth}`;
+
+      const relEl = document.getElementById('spec-reliability');
+      const failChance = Math.max(1, Math.round(100 - stats.avgReliability));
+      relEl.textContent = `${stats.avgReliability.toFixed(1)}% (사고 ${failChance}%)`;
+      relEl.className = `v ${stats.avgReliability >= 88 ? 'ok' : 'warn'}`;
+
+      const launchBtn = document.getElementById('btn-launch');
+      launchBtn.textContent = `🚀 발사 승인 ($${stats.totalCost}M)`;
+
+      const issues = [];
+      if (!stats.hasCore) issues.push('상단 코어 부품이 필요합니다.');
+      if (!stats.hasEngine) issues.push('추진 엔진이 장착되지 않았습니다.');
+      if (stats.totalMass > state.facilities.vabMaxMass) issues.push(`조립동 질량 한계(${state.facilities.vabMaxMass}t) 초과!`);
+      if (stats.totalThrust > state.facilities.padMaxThrust) issues.push(`발사대 추력 한계(${state.facilities.padMaxThrust}kN) 초과!`);
+      if (stats.twr < 1.05) issues.push('추력대중량비(TWR)가 1.05 미만이라 이륙할 수 없습니다.');
+      if (stats.deltaV < target.reqDv) issues.push(`목표 궤도 진입에 Δv가 ${Math.round(target.reqDv - stats.deltaV)} m/s 부족합니다.`);
+      if (state.budget < stats.totalCost) issues.push('보유 예산이 부족합니다.');
+
+      const msgEl = document.getElementById('launch-validation-msg');
+      const badgeEl = document.getElementById('vab-status-badge');
+
+      if (issues.length > 0) {
+        msgEl.textContent = '⚠️ ' + issues[0];
+        msgEl.style.color = 'var(--danger)';
+        badgeEl.textContent = '발사 불가';
+        badgeEl.style.color = 'var(--danger)';
+        launchBtn.disabled = true;
+      } else {
+        msgEl.textContent = `✅ 모든 지상 한계 및 궤도 Δv(${target.reqDv.toLocaleString()} m/s) 충족 완료.`;
+        msgEl.style.color = 'var(--success)';
+        badgeEl.textContent = '발사 준비 완료';
+        badgeEl.style.color = 'var(--success)';
+        launchBtn.disabled = false;
+      }
+    }
+
+    function loadPreset(type) {
+      if (type === 'sputnik') {
+        state.assembly = {
+          V0: 'core_sputnik',
+          V1: 'tank_small',
+          V2: 'tank_small',
+          V3: 'eng_early',
+          V1_L: null,
+          V1_R: null,
+          V2_L: null,
+          V2_R: null,
+          S0: 'surf_rcs',
+          S1: null,
+          S2: null
+        };
+        document.getElementById('launch-target-select').value = 'LEO';
+      } else if (type === 'lunar') {
+        state.assembly = {
+          V0: 'core_recon',
+          V1: 'coupler_4way',
+          V2: 'tank_medium',
+          V3: 'eng_vacuum',
+          V1_L: 'rad_booster',
+          V1_R: 'rad_booster',
+          V2_L: null,
+          V2_R: null,
+          S0: 'surf_rwheel',
+          S1: null,
+          S2: null
+        };
+        document.getElementById('launch-target-select').value = 'MOON';
+      }
+      renderAssemblyGrid();
+    }
+
+    function clearAssembly() {
+      state.assembly = {
+        V0: null, V1: null, V2: null, V3: null,
+        V1_L: null, V1_R: null, V2_L: null, V2_R: null,
+        S0: null, S1: null, S2: null
+      };
+      renderAssemblyGrid();
+    }
+
+    // =========================================================
+    // 6. RELIABILITY LAUNCH & ELLIPTICAL TRANSFER ENGINE
+    // =========================================================
+    function launchSpacecraft() {
+      const stats = calculateSpacecraftStats();
+      const targetKey = document.getElementById('launch-target-select').value;
+      const target = ORBIT_TARGETS[targetKey];
+      const rawName = document.getElementById('vessel-name-input').value.trim() || '무명 탐사선';
+
+      if (state.budget < stats.totalCost) return;
+      state.budget -= stats.totalCost;
+
+      switchTab('map');
+      if (state.speed === 0) setSpeed(1);
+
+      const roll = Math.random() * 100;
+      if (roll > stats.avgReliability) {
+        state.approval = Math.max(0, state.approval - 5);
+        state.explosions.push({ x: 0, y: -26, radius: 4, maxRadius: 48, alpha: 1.0 });
+        pushLog(`💥 [발사 실패] '${rawName}' 상승 중 추진기 결함 폭발! (신뢰도 ${stats.avgReliability.toFixed(1)}%, 지지율 -5%)`, 'danger');
+        updateTopBar();
+        return;
+      }
+
+      const remainingDv = Math.max(0, Math.round(stats.deltaV - target.reqDv));
+      const newVessel = {
+        id: 'vessel-' + Date.now(),
+        name: rawName,
+        owner: state.faction,
+        status: 'TRANSFER',
+        parentBody: 'EARTH',
+        targetBody: target.parent,
+        targetOrbitId: target.id,
+        targetOrbitName: target.name,
+        targetA: target.semiMajor,
+        targetE: target.ecc,
+        targetPeriod: target.periodDays,
+
+        transferProgress: 0,
+        transferDurationDays: target.parent === 'EARTH' ? 1.2 : target.parent === 'MOON' ? 3.5 : 14.0,
+        startX: 0,
+        startY: -28,
+        omega: Math.random() * Math.PI * 2,
+
+        a: target.semiMajor,
+        e: target.ecc,
+        period: target.periodDays,
+        meanAnomaly: 0,
+
+        remainingDv,
+        maneuver: stats.maneuverScore,
+        detection: stats.detection,
+        stealth: stats.stealth,
+        x: 0,
+        y: -28
+      };
+
+      state.vessels.push(newVessel);
+      state.selectedVesselId = newVessel.id;
+      state.camera.followVesselId = newVessel.id;
+
+      pushLog(`🚀 [발사 성공] '${rawName}' 상승 완료! ${target.name} 전이 궤도 진입.`, 'success');
+      updateTopBar();
+      renderVesselList();
+      renderSelectedVesselPanel();
+    }
+
+    function commandOrbitalTransfer(vesselId, targetKey) {
+      const v = state.vessels.find(item => item.id === vesselId);
+      const target = ORBIT_TARGETS[targetKey];
+      if (!v || !target) return;
+
+      const maneuverCostDv = 650;
+      if (v.remainingDv < maneuverCostDv) {
+        pushLog(`잔여 Δv가 부족합니다 (필요: ${maneuverCostDv} m/s).`, 'danger');
+        return;
+      }
+
+      v.remainingDv -= maneuverCostDv;
+      v.status = 'TRANSFER';
+      v.targetBody = target.parent;
+      v.targetOrbitId = target.id;
+      v.targetOrbitName = target.name;
+      v.targetA = target.semiMajor;
+      v.targetE = target.ecc;
+      v.targetPeriod = target.periodDays;
+      v.transferProgress = 0;
+      v.transferDurationDays = target.parent === v.parentBody ? 1.5 : 5.0;
+      v.startX = v.x;
+      v.startY = v.y;
+
+      pushLog(`🔥 '${v.name}' 궤도 전이 기동 개시 -> ${target.name} (잔여 Δv: ${v.remainingDv} m/s)`, 'success');
+      renderVesselList();
+      renderSelectedVesselPanel();
+    }
+
+    // =========================================================
+    // 7. KEPLERIAN ORBITAL MECHANICS & SIMULATION LOOP
+    // =========================================================
+    function solveKepler(M, e) {
+      let E = M;
+      for (let i = 0; i < 6; i++) {
+        E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+      }
+      return E;
+    }
+
+    function getKeplerPosition(a, e, omega, meanAnomaly, centerX = 0, centerY = 0) {
+      const E = solveKepler(meanAnomaly, e);
+      const cosE = Math.cos(E);
+      const sinE = Math.sin(E);
+      const sqrtOneMinusE2 = Math.sqrt(1 - e * e);
+
+      const xOrb = a * (cosE - e);
+      const yOrb = a * sqrtOneMinusE2 * sinE;
+
+      const cosO = Math.cos(omega);
+      const sinO = Math.sin(omega);
+
+      return {
+        x: centerX + (xOrb * cosO - yOrb * sinO),
+        y: centerY + (xOrb * sinO + yOrb * cosO)
+      };
+    }
+
+    function updateSimulation(dtDays) {
+      if (!state.started || dtDays <= 0) return;
+
+      const prevMonth = Math.floor(state.simDays / 30);
+      state.simDays += dtDays;
+      const currMonth = Math.floor(state.simDays / 30);
+
+      if (currMonth > prevMonth) {
+        const ownVessels = state.vessels.filter(v => v.owner === state.faction).length;
+        const maintenance = ownVessels * 12;
+        const net = state.monthlyIncome - maintenance;
+        state.budget += net;
+        pushLog(`📅 월간 결산: 예산 +$${state.monthlyIncome}M, 궤도 유지비 -$${maintenance}M (순수익 ${net >= 0 ? '+' : ''}$${net}M)`);
+      }
+
+      ['MOON', 'MARS'].forEach(key => {
+        const b = state.bodies[key];
+        b.meanAnomaly = (b.meanAnomaly + (2 * Math.PI / b.period) * dtDays) % (2 * Math.PI);
+        const pos = getKeplerPosition(b.a, b.e, b.omega, b.meanAnomaly, 0, 0);
+        b.x = pos.x;
+        b.y = pos.y;
+      });
+
+      state.vessels.forEach(v => {
+        if (v.status === 'TRANSFER') {
+          v.transferProgress += dtDays / v.transferDurationDays;
+          const destBody = state.bodies[v.targetBody];
+          const targetEntry = getKeplerPosition(v.targetA, v.targetE, v.omega, 0, destBody.x, destBody.y);
+
+          const t = Math.min(1, v.transferProgress);
+          const smoothT = t * t * (3 - 2 * t);
+          const arcOffset = Math.sin(t * Math.PI) * 38;
+          const dx = targetEntry.x - v.startX;
+          const dy = targetEntry.y - v.startY;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+
+          v.x = v.startX + dx * smoothT + nx * arcOffset;
+          v.y = v.startY + dy * smoothT + ny * arcOffset;
+
+          if (v.transferProgress >= 1) {
+            v.status = 'ORBIT';
+            v.parentBody = v.targetBody;
+            v.a = v.targetA;
+            v.e = v.targetE;
+            v.period = v.targetPeriod;
+            v.meanAnomaly = 0;
+
+            if (v.owner === state.faction) {
+              state.approval = Math.min(100, state.approval + 3);
+              pushLog(`🛰️ [궤도 안착] '${v.name}'이(가) ${v.targetOrbitName}에 진입했습니다! (지지율 +3%)`, 'success');
+              renderVesselList();
+              if (state.selectedVesselId === v.id) renderSelectedVesselPanel();
+            }
+          }
+        } else {
+          const parent = state.bodies[v.parentBody];
+          v.meanAnomaly = (v.meanAnomaly + (2 * Math.PI / v.period) * dtDays) % (2 * Math.PI);
+          const pos = getKeplerPosition(v.a, v.e, v.omega, v.meanAnomaly, parent.x, parent.y);
+          v.x = pos.x;
+          v.y = pos.y;
+        }
+      });
+
+      state.explosions.forEach(ex => {
+        ex.radius += 26 * dtDays;
+        ex.alpha -= 1.2 * dtDays;
+      });
+      state.explosions = state.explosions.filter(ex => ex.alpha > 0);
+
+      if (state.camera.followVesselId) {
+        const targetV = state.vessels.find(v => v.id === state.camera.followVesselId);
+        if (targetV) {
+          state.camera.x = targetV.x;
+          state.camera.y = targetV.y;
+        }
+      }
+
+      updateTopBar();
+    }
+
+    // =========================================================
+    // 8. 2D SOLAR SYSTEM CANVAS RENDERER & INTERACTION
+    // =========================================================
+    const canvas = document.getElementById('solar-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = parent.clientWidth * dpr;
+      canvas.height = parent.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawEllipseOrbit(a, e, omega, cx, cy, strokeStyle, dashed = false) {
+      ctx.save();
+      ctx.beginPath();
+      if (dashed) ctx.setLineDash([5, 5]);
+      const steps = 96;
+      for (let i = 0; i <= steps; i++) {
+        const M = (i / steps) * Math.PI * 2;
+        const pos = getKeplerPosition(a, e, omega, M, cx, cy);
+        if (i === 0) ctx.moveTo(pos.x, pos.y);
+        else ctx.lineTo(pos.x, pos.y);
+      }
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = 1.1 / state.camera.zoom;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderMap() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(state.camera.zoom, state.camera.zoom);
+      ctx.translate(-state.camera.x, -state.camera.y);
+
+      const radarVisualR = 320 * (state.facilities.radarRangeKm / 600000);
+      ctx.beginPath();
+      ctx.arc(0, 0, radarVisualR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 1 / state.camera.zoom;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawEllipseOrbit(68, 0.03, 0, 0, 0, 'rgba(148, 163, 184, 0.12)');
+      drawEllipseOrbit(115, 0.08, 0, 0, 0, 'rgba(148, 163, 184, 0.10)');
+      drawEllipseOrbit(165, 0.01, 0, 0, 0, 'rgba(148, 163, 184, 0.10)');
+
+      drawEllipseOrbit(state.bodies.MOON.a, state.bodies.MOON.e, state.bodies.MOON.omega, 0, 0, 'rgba(203, 213, 225, 0.22)');
+      drawEllipseOrbit(state.bodies.MARS.a, state.bodies.MARS.e, state.bodies.MARS.omega, 0, 0, 'rgba(248, 113, 113, 0.20)');
+
+      Object.values(state.bodies).forEach(b => {
+        const grad = ctx.createRadialGradient(b.x, b.y, b.radius * 0.2, b.x, b.y, b.radius * 2.2);
+        grad.addColorStop(0, b.glow);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e2ecf8';
+        ctx.font = `600 ${Math.max(10, 12 / state.camera.zoom)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(b.name, b.x, b.y + b.radius + 14 / state.camera.zoom);
+      });
+
+      state.vessels.forEach(v => {
+        const isOwn = v.owner === state.faction;
+        const isSelected = v.id === state.selectedVesselId;
+        const color = v.owner === 'USA' ? '#60a5fa' : '#f87171';
+
+        if (v.status === 'ORBIT') {
+          const parent = state.bodies[v.parentBody];
+          drawEllipseOrbit(
+            v.a,
+            v.e,
+            v.omega,
+            parent.x,
+            parent.y,
+            isSelected ? '#38bdf8' : (isOwn ? 'rgba(96, 165, 250, 0.35)' : 'rgba(248, 113, 113, 0.35)'),
+            false
+          );
+        } else if (v.status === 'TRANSFER') {
+          const destBody = state.bodies[v.targetBody];
+          const destPos = getKeplerPosition(v.targetA, v.targetE, v.omega, 0, destBody.x, destBody.y);
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.moveTo(v.x, v.y);
+          ctx.lineTo(destPos.x, destPos.y);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.3 / state.camera.zoom;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const r = (isSelected ? 6.5 : 4.8) / state.camera.zoom;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isSelected) {
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.5 / state.camera.zoom;
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, r + 4 / state.camera.zoom, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isSelected ? '#fff' : '#cbd5e1';
+        ctx.font = `600 ${Math.max(9, 11 / state.camera.zoom)}px sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText(v.name, v.x + r + 5 / state.camera.zoom, v.y + 3 / state.camera.zoom);
+      });
+
+      state.explosions.forEach(ex => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(239, 68, 68, ${ex.alpha * 0.45})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(251, 191, 36, ${ex.alpha})`;
+        ctx.lineWidth = 2 / state.camera.zoom;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    // =========================================================
+    // 9. CANVAS PAN, ZOOM & VESSEL CLICK SELECTION
+    // =========================================================
+    let isDraggingMap = false;
+    let dragStartScreen = { x: 0, y: 0 };
+    let dragMoved = false;
+    let lastPinchDist = null;
+
+    function screenToWorld(sx, sy) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = sx - rect.left - rect.width / 2;
+      const cy = sy - rect.top - rect.height / 2;
+      return {
+        x: state.camera.x + cx / state.camera.zoom,
+        y: state.camera.y + cy / state.camera.zoom
+      };
+    }
+
+    function resetCamera() {
+      state.camera.x = 0;
+      state.camera.y = 0;
+      state.camera.zoom = 1.0;
+      state.camera.followVesselId = null;
+    }
+
+    function zoomCamera(factor) {
+      state.camera.zoom = Math.min(5.0, Math.max(0.35, state.camera.zoom * factor));
+    }
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      zoomCamera(factor);
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', e => {
+      isDraggingMap = true;
+      dragMoved = false;
+      dragStartScreen = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!isDraggingMap) return;
+      const dx = e.clientX - dragStartScreen.x;
+      const dy = e.clientY - dragStartScreen.y;
+      if (Math.hypot(dx, dy) > 4) {
+        dragMoved = true;
+        state.camera.followVesselId = null;
+      }
+      state.camera.x -= dx / state.camera.zoom;
+      state.camera.y -= dy / state.camera.zoom;
+      dragStartScreen = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mouseup', e => {
+      if (isDraggingMap && !dragMoved && e.target === canvas) {
+        handleMapClick(e.clientX, e.clientY);
+      }
+      isDraggingMap = false;
+    });
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) {
+        isDraggingMap = true;
+        dragMoved = false;
+        dragStartScreen = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        isDraggingMap = false;
+        lastPinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && isDraggingMap) {
+        const dx = e.touches[0].clientX - dragStartScreen.x;
+        const dy = e.touches[0].clientY - dragStartScreen.y;
+        if (Math.hypot(dx, dy) > 5) {
+          dragMoved = true;
+          state.camera.followVesselId = null;
+        }
+        state.camera.x -= dx / state.camera.zoom;
+        state.camera.y -= dy / state.camera.zoom;
+        dragStartScreen = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2 && lastPinchDist) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        zoomCamera(dist / lastPinchDist);
+        lastPinchDist = dist;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', e => {
+      if (isDraggingMap && !dragMoved && e.changedTouches.length === 1) {
+        const t = e.changedTouches[0];
+        handleMapClick(t.clientX, t.clientY);
+      }
+      isDraggingMap = false;
+      lastPinchDist = null;
+    });
+
+    function handleMapClick(clientX, clientY) {
+      const world = screenToWorld(clientX, clientY);
+      const hitRadius = 18 / state.camera.zoom;
+      let clickedVessel = null;
+
+      state.vessels.forEach(v => {
+        if (Math.hypot(v.x - world.x, v.y - world.y) <= hitRadius) {
+          clickedVessel = v;
+        }
+      });
+
+      if (clickedVessel) {
+        state.selectedVesselId = clickedVessel.id;
+        renderVesselList();
+        renderSelectedVesselPanel();
+        if (window.innerWidth < 900) toggleMobileSheet(true);
+      }
+    }
+
+    // =========================================================
+    // 10. INSPECTOR & ORBITAL CONTEXT MENU RENDERING
+    // =========================================================
+    function renderVesselList() {
+      const listEl = document.getElementById('vessel-list');
+      document.getElementById('ui-vessel-count').textContent = `${state.vessels.length}기`;
+      listEl.innerHTML = '';
+
+      state.vessels.forEach(v => {
+        const isOwn = v.owner === state.faction;
+        const item = document.createElement('div');
+        item.className = `vessel-list-item ${v.id === state.selectedVesselId ? 'active' : ''}`;
+        const statusText = v.status === 'TRANSFER'
+          ? `전이 중 (${Math.round(v.transferProgress * 100)}%)`
+          : `${state.bodies[v.parentBody].name} 궤도`;
+
+        item.innerHTML = `
+          <div class="vessel-row-top">
+            <span style="color:${v.owner === 'USA' ? '#93c5fd' : '#fca5a5'}">${isOwn ? '★' : '▲'} ${v.name}</span>
+            <span style="font-size:0.72rem;color:var(--accent);">${statusText}</span>
+          </div>
+          <div class="vessel-row-sub">
+            <span>소속: ${v.owner}</span>
+            <span>잔여 Δv: ${v.remainingDv} m/s</span>
+          </div>
+        `;
+        item.onclick = () => {
+          state.selectedVesselId = v.id;
+          state.camera.x = v.x;
+          state.camera.y = v.y;
+          renderVesselList();
+          renderSelectedVesselPanel();
+        };
+        listEl.appendChild(item);
+      });
+    }
+
+    function renderSelectedVesselPanel() {
+      const box = document.getElementById('selected-vessel-box');
+      const v = state.vessels.find(item => item.id === state.selectedVesselId);
+      if (!v) {
+        box.innerHTML = '2D 태양계 지도에서 위성이나 우주선을 클릭하여 궤도 정보 및 기동 명령을 확인하세요.';
+        return;
+      }
+
+      const isOwn = v.owner === state.faction;
+      const bodyName = v.status === 'TRANSFER'
+        ? `${v.targetOrbitName} 전이 궤도 (${Math.round(v.transferProgress * 100)}%)`
+        : `${state.bodies[v.parentBody].name} 주회 타원 궤도`;
+
+      let actionHtml = `
+        <button class="btn-sm" style="width:100%;margin-top:8px;" onclick="state.camera.followVesselId='${v.id}'">🎯 카메라 궤도 추적</button>
+      `;
+
+      if (isOwn && v.status === 'ORBIT') {
+        actionHtml += `
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
+            <div style="font-size:0.74rem;color:var(--accent);font-weight:700;margin-bottom:5px;">궤도 전이 기동 (소모 Δv: 650 m/s)</div>
+            <div style="display:flex;gap:5px;">
+              <select id="maneuver-target-sel" class="form-control" style="padding:5px;font-size:0.76rem;">
+                <option value="LEO">지구 저궤도 (LEO)</option>
+                <option value="GEO">지구 정지궤도 (GEO)</option>
+                <option value="MOON">달 궤도 (Lunar)</option>
+                <option value="MARS">화성 궤도 (Mars)</option>
+              </select>
+              <button class="btn-sm" style="white-space:nowrap;border-color:var(--accent);" onclick="commandOrbitalTransfer('${v.id}', document.getElementById('maneuver-target-sel').value)">점화</button>
+            </div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div style="font-size:0.92rem;font-weight:700;color:#fff;margin-bottom:4px;">${v.name} <span style="font-size:0.74rem;color:var(--text-dim);">(${v.owner})</span></div>
+        <div style="font-size:0.76rem;color:var(--accent);margin-bottom:8px;">상태: ${bodyName}</div>
+        <div class="spec-grid">
+          <div class="spec-box"><div class="k">잔여 델타-V</div><div class="v">${v.remainingDv} m/s</div></div>
+          <div class="spec-box"><div class="k">기동성</div><div class="v">${v.maneuver}</div></div>
+          <div class="spec-box"><div class="k">탐지력 / 스텔스</div><div class="v">${v.detection} / ${v.stealth}</div></div>
+          <div class="spec-box"><div class="k">궤도 이심률 (e)</div><div class="v">${v.e.toFixed(3)}</div></div>
+        </div>
+        ${actionHtml}
+      `;
+    }
+
+    // =========================================================
+    // 11. KEYBOARD SHORTCUTS & MAIN ANIMATION LOOP
+    // =========================================================
+    window.addEventListener('keydown', e => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setSpeed(state.speed === 0 ? state.prevSpeed : 0);
+      } else if (e.key === '1') {
+        setSpeed(1);
+      } else if (e.key === '2') {
+        setSpeed(2);
+      } else if (e.key === '3') {
+        setSpeed(5);
+      }
+    });
+
+    let lastTimestamp = performance.now();
+    function gameLoop(now) {
+      const dtSec = Math.min(0.1, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+
+      const dtDays = dtSec * state.speed * 0.6;
+      updateSimulation(dtDays);
+
+      if (state.activeTab === 'map') {
+        renderMap();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    resizeCanvas();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
